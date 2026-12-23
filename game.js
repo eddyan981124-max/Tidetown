@@ -1,0 +1,345 @@
+const T=THREE,$=id=>document.getElementById(id), V=T.Vector3
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true}),canvas=renderer.domElement
+document.body.prepend(canvas)
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,260)
+const sun=new T.DirectionalLight(0xffedcd,2.25),sky=new T.HemisphereLight(0xfffaff,0x8ab6ca,1.85)
+sun.position.set(-7,12,4); scene.add(sun,sky)
+const wood=0x95563c,deck=0xe7ac70,white=0xfff2cd,red=0xe6553c,blue=0x247284,dark=0x26465b,gold=0xffbb43
+const cube=new T.BoxGeometry(),round=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,8),ball=new T.DodecahedronGeometry(),mats={}
+// Bits 1,2,4,8 open the north, east, south and west sides.
+const dirs=[[0,-1],[1,0],[0,1],[-1,0]]
+function connections(grid,x,z,r){
+ let mask=0
+ dirs.forEach(([dx,dz],i)=>{const next=grid.get((x+dx)+','+(z+dz));if(next!==undefined&&(next>=0||next===-i-1))mask|=1<<i})
+ if(!mask)return r%2?10:5
+ if(!(mask&(mask-1)))mask|=mask>2?mask>>2:mask<<2
+ return mask
+}
+// Low bits describe walkable arms. High bits continue ropes onto another bridge.
+function bridgeAt(grid,x,z,r){
+ let mask=connections(grid,x,z,r)
+ dirs.forEach(([dx,dz],i)=>{
+   if(grid.get((x+dx)+','+(z+dz))===1)mask|=16<<i
+ })
+ return bridge(mask)
+}
+const bridges=new Map()
+function bridge(mask){
+ if(!bridges.has(mask))bridges.set(mask,model(1,mask))
+ return bridges.get(mask)
+}
+const waterline=-.17
+function roundedSlab(width,depth,radius,bevel){
+ const a=width/2-bevel,r=radius-bevel
+ const shape=new T.Shape()
+ shape.moveTo(-a+r,-a)
+ shape.lineTo(a-r,-a);shape.quadraticCurveTo(a,-a,a,-a+r)
+ shape.lineTo(a,a-r);shape.quadraticCurveTo(a,a,a-r,a)
+ shape.lineTo(-a+r,a);shape.quadraticCurveTo(-a,a,-a,a-r)
+ shape.lineTo(-a,-a+r);shape.quadraticCurveTo(-a,-a,-a+r,-a)
+ return new T.ExtrudeGeometry(shape,{depth:depth-2*bevel,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2,curveSegments:5}).center().rotateX(-Math.PI/2)
+}
+function onWater(k){return !!vessels[k]||(k>=15&&k<=17)}
+function model(k,mask=k===1?5:0){
+ const g=new T.Group()
+ function part(geo,c,x,y,z,a,b,d){
+ const mat=mats[c]??=new T.MeshStandardMaterial({color:c,flatShading:true})
+ const mesh=new T.Mesh(geo,mat);mesh.position.set(x,y,z);mesh.scale.set(a,b,d);g.add(mesh);return mesh}
+ const b=(...p)=>part(cube,...p), cyl=(c,x,y,z,r,h)=>part(round,c,x,y,z,r,h,r)
+ if(vessels[k]){vesselModel(k,{part,cyl})}else if(portSizes[k]){portModel(k,{part,cyl,g})}else if(k>=15){farmModel(k,{part,b,cyl},mask)}else if(k>=9){townBuilding(k,{part,b,cyl})}else if(k>0){coastalModel(k,mask,{part,b,cyl})}else if(k===0){
+ // Separate flush deck and striped flotation chamber. Keep the bridge datum.
+ const slab=(w,h,r,v,c,y)=>part(roundedSlab(w,h,r,v),c,0,y,0,1,1,1)
+ slab(1.926,.14,.19,.04,0x104954,-.17)
+ slab(1.95,.344,.17,.028,0xf63924,.045)
+ slab(1.965,.025,.15,.006,0x473738,.211)
+ slab(1.988,.076,.145,.016,0xffe4bf,.256)
+ for(const [x,z] of dirs){
+   function panel(c,offset,y,w,h){
+     b(c,x*offset,y,z*offset,x?.006:w,h,x?w:.006)
+   }
+   panel(0xfff9e9,.976,.044,.84,.316)
+   panel(0x102e39,.981,.063,.245,.105)
+   panel(0x081f2c,.985,.074,.194,.062)
+ }
+ for(const x of [-.805,.805])for(const z of [-.805,.805]){
+   cyl(0x55463e,x,.295,z,.064,.005)
+   cyl(0xc3b9a7,x,.3,z,.053,.009)
+ }
+ }
+ if(onWater(k))g.children.forEach(m=>m.position.y+=waterline)
+ return g
+}
+// Keep persisted catalogue IDs stable. 6–8 are retired.
+const names=['浮箱','栈桥','红顶屋','黄屋','灯塔','风车',null,null,null,'居民小屋','常温仓库','维修工坊','临水杂货铺','小镇餐厅','集市摊棚','水草田','藻类养殖区','海面网箱','临水花园','小艇泊位','装卸栈桥','港口起重机','维修船坞','水上加油站','水产交易市场','候船亭','海上广播站','大型修理厂','零件改装铺','复古餐厅','码头酒馆','政府检查站','漂浮回收场','复古小艇','捕鱼艇','潜水器','邮政艇']
+const models=names.map((name,i)=>name?model(i):null)
+const MOVE=models.length,REMOVE=MOVE+1
+const tray=document.querySelector('footer')
+renderer.setSize(144,124)
+models.forEach((g,i)=>{
+ if(!g)return
+ scene.add(g);cam.position.set(5,4,8);cam.lookAt(0,[.2,.2,1,1,2.3,1.55,1,.87,.94,1,1,1,1,1,1,.52,.33,.27,.65,.27,.92,1.85,1.42,1.87,1.76,1.28,2.41,2,1.59,1.65,1.85,1.87,1.61,.69,.7,.55,.7][i]??1,0)
+ cam.zoom=1/([1.64,1.46,1.6,1.6,2.85,2.14,1.66,1.27,1.22][i]??[3.61,3.79,3.12,4.52,3.91,3.91,2.48,3.64,4.58,3.09,3.88,3.91,3.93,3.93,1.48,2.12,1.34,2.12][i-19]??1.61);cam.updateProjectionMatrix()
+ renderer.render(scene,cam);scene.remove(g)
+ tray.innerHTML+='<button data-id="'+i+'"><img src="'+canvas.toDataURL()+'">'+names[i]+'</button>'
+})
+tray.innerHTML+='<button><div style="font-size:32px">✥</div>移动</button><button><div style="font-size:32px">×</div>拆除</button>'
+const sea=new T.Mesh(new T.PlaneGeometry(600,600),oceanMaterial)
+sea.position.y=waterline;sea.rotation.x=-Math.PI/2;scene.add(sea)
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFShadowMap;sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,far:70});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025; scene.add(sun.target)
+const town=new T.Group();scene.add(town)
+const key='tide-town-v1',historyBack=[],future=[]
+let items=[],tool=0,rot=0,held=null,angle=.56,pitch=.65,size=18,focus=new V(),night=false
+function seed(){
+ items.push([1,-4,0,1],[1,-4,1,0],[0,-4,2,0],[14,-4,2,0],[1,0,3,1],[1,1,3,1],[0,2,3,0],[18,2,3,0])
+ const rows=['..0400.','.050032','1000000','.03020.','...1...']
+ rows.forEach((row,j)=>[...row].forEach((s,i)=>{
+ if(s==='.')return
+ let k=+s,x=i-3,z=j-2
+ items.push([k===1?1:0,x,z,k===1&&i===0?1:0])
+ if(k>1)items.push([k,x,z,k===3?1:0])
+ }))
+ items.push([18,-1,-2,0],[18,2,-2,1],[18,1,0,0],[12,-2,-1,0])
+}
+try{items=JSON.parse(localStorage.getItem(key))??(seed(),items)}catch{seed()}
+items=items.filter(([k])=>names[k])
+const height=k=>k<2||portSizes[k]||onWater(k)?0:.3
+function channelCell(entry,x,z){
+ if(entry[0]!==31)return false
+ return entry[3]%2?z===entry[2]+1:x===entry[1]+1
+}
+function supports(list){
+ const result=new Map()
+ for(const entry of list){
+   const [k]=entry
+   if(k<2||portSizes[k])for(const [x,z] of cellsOf(entry)){
+     const cell=x+','+z
+     result.set(cell,channelCell(entry,x,z)?-5:k)
+     if(k===19||k===22){
+       const {cx,cz}=footprint(entry)
+       const dx=2*x-cx,dz=2*z-cz
+       const [u,v]=dirs[(2-entry[3]+4)%4]
+       if(dx*u+dz*v>=0){
+         // Only the outer bank of a narrow berth accepts a side approach.
+         if(k===19)result.set(cell,-1-dirs.findIndex(([a,b])=>dx*a+dz*b<0&&a*u+b*v===0))
+         else if(dx*v===dz*u)result.set(cell,-5)
+       }
+     }
+   }
+ }
+ return result
+}
+function build(){
+ occupied=occupiedBy(items)
+ mapShore(items,focus,true)
+ const grid=supports(items),farms=farmGrid(items)
+ town.children.forEach(m=>m.dispose());town.clear()
+ const batches=new Map(),obj=new T.Object3D()
+ let cellRef;function add(m){(m.cells??=[]).push(cellRef);if(!batches.has(m))batches.set(m,[]);m.updateMatrix();batches.get(m).push(obj.matrix.clone().multiply(m.matrix))}
+ items.forEach(entry=>{cellRef=entry;const [k,x,z,r]=entry
+ const {cx,cz}=footprint(entry)
+ obj.position.set(cx,height(k),cz);obj.rotation.y=k===1?0:r*Math.PI/2;obj.updateMatrix()
+ 
+ const asset=vessels[k]?vesselAsset(k,entry[4]):k===1?bridgeAt(grid,x,z,r):farmAsset(farms,k,x,z,r)
+ asset.children.forEach(add)
+ })
+ for(let [m,matrices] of batches){
+ const mesh=new T.InstancedMesh(m.geometry,m.material,matrices.length)
+ mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cells=m.cells;m.cells=[];matrices.forEach((a,i)=>mesh.setMatrixAt(i,a));town.add(mesh)}
+ $('status').textContent=items.length+' 件 · 已自动保存'
+ try{localStorage.setItem(key,JSON.stringify(items))}catch{$('status').textContent='无法保存 · 临时模式'}
+ held=null;ghost.visible=false
+}
+const ghost=new T.Group();scene.add(ghost)
+const marker=new T.Mesh(cube,new T.MeshBasicMaterial({transparent:true,opacity:.44,depthTest:false}))
+marker.scale.set(1.99,.04,1.99);marker.renderOrder=5
+const buttons=Array.from(tray.children)
+buttons.at(-2).dataset.id=MOVE
+buttons.at(-1).dataset.id=REMOVE
+const tabs=['basic','townTab','farmTab','portTab','boatTab']
+const starts=[0,9,15,19,33,MOVE]
+function updatePages(){
+ const overflow=tray.scrollWidth>tray.clientWidth+1
+ $('prev').hidden=$('next').hidden=!overflow
+ $('prev').disabled=tray.scrollLeft<1
+ $('next').disabled=tray.scrollLeft+tray.clientWidth>=tray.scrollWidth-1
+}
+for(const [id,dir] of [['prev',-1],['next',1]]){
+ $(id).onclick=()=>tray.scrollBy({left:dir*Math.max(80,tray.clientWidth-90),behavior:'smooth'})
+}
+tray.onscroll=updatePages
+new ResizeObserver(updatePages).observe(tray)
+function category(index){
+ buttons.forEach(b=>{const i=+b.dataset.id;b.hidden=i<MOVE&&(i<starts[index]||i>=starts[index+1])})
+ tabs.forEach((id,i)=>$(id).classList.toggle('on',i===index))
+ tray.scrollLeft=0;updatePages()
+ choose(starts[index])
+}
+tabs.forEach((id,i)=>$(id).onclick=()=>category(i))
+let painting=false,tint=0
+function colorUI(){
+ $('palette').hidden=!vessels[tool]
+ $('repaint').classList.toggle('on',painting)
+ $('repaint').textContent=painting?'返回放置':'给已有船换色'
+ document.querySelectorAll('.paint').forEach((b,i)=>{
+   b.classList.toggle('selected',i===tint)
+   b.setAttribute('aria-pressed',String(i===tint))
+ })
+}
+paints.forEach(([name,color],i)=>{
+ const swatch=document.createElement('button')
+ swatch.title=name;swatch.setAttribute('aria-label',name)
+ swatch.className='paint';swatch.style.background='#'+color.toString(16).padStart(6,'0')
+ swatch.onclick=()=>{tint=i;colorUI();hint()}
+ $('palette').append(swatch)
+})
+$('repaint').onclick=()=>{painting=!painting;ghost.visible=false;colorUI();hint()}
+function choose(i){
+ tool=i;held=null;rot=0;ghost.visible=false;painting=false;if(vessels[i])tint=defaults[i];colorUI()
+ buttons.forEach(b=>b.classList.toggle('on',i===+b.dataset.id))
+ hint()
+}
+function hint(s){
+ const id=held?held[0]:tool
+ if(!s&&painting)s=paints[tint][0]+' · 点击要换色的载具 · Esc 退出'
+ if(!s&&vessels[tool]){
+   const {width,depth}=footprint([tool,0,0,rot])
+   s=names[tool]+' · '+width+' × '+depth+' 格 · '+paints[tint][0]+' · R 旋转'
+ }
+ if(!s&&portSizes[id]){
+   const {width,depth}=footprint([id,0,0,rot])
+   s=names[id]+' · '+width+' × '+depth+' 格 · '+(held?'移动到空水面':'放在空水面')+' · R 旋转'
+ }
+ if(!s&&tool>=15&&tool<=18)s=names[tool]+(onWater(tool)?' · 贴边放置同类可合并':' · 自动配浮箱')+' · R 旋转';if(tool===1&&!s)s='点击或拖动铺桥 · 自动转向 · 中键平移 · 右拖旋转';$('msg').textContent=s||((held?'选择新位置':tool===MOVE?'点选物件':tool===REMOVE?'点击拆除':'点击放置 · R 旋转')+'　拖动平移 · 右拖旋转 · 滚轮缩放')}
+buttons.forEach(b=>b.onclick=()=>choose(+b.dataset.id))
+function commit(next){historyBack.push(items);if(historyBack.length>80)historyBack.shift();future.length=0;items=next;build();hint()}
+function travel(a,b){if(a.length){b.push(items);items=a.pop();build();hint()}}
+$('undo').onclick=()=>travel(historyBack,future)
+$('redo').onclick=()=>travel(future,historyBack)
+$('clearAll').onclick=()=>{if(confirm('清空小镇？可以撤销。'))commit([])}
+function camera(){
+ sea.position.x=focus.x;sea.position.z=focus.z;mapShore(items,focus)
+ let w=size*Math.max(1,innerWidth/innerHeight),h=w*innerHeight/innerWidth
+ cam.zoom=1;cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2
+ cam.position.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch)).multiplyScalar(90).add(focus)
+ sun.target.position.copy(focus);sun.position.set(-14,24,8).add(focus)
+ cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+}
+onresize=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);camera()}
+const ray=new T.Raycaster(),plane=new T.Plane(new V(0,1,0),0)
+function point(e){
+ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+ return ray.ray.intersectPlane(plane,new V())
+}
+function bridgeLine(start,end,click){
+ const sx=Math.round(start.x/2),sz=Math.round(start.z/2)
+ const dx=Math.round(end.x/2)-sx,dz=Math.round(end.z/2)-sz
+ const horizontal=Math.abs(dx)>Math.abs(dz),distance=horizontal?dx:dz
+ const grid=supports(items),waterObjects=new Set(items.filter(a=>onWater(a[0])).flatMap(a=>cellsOf(a).map(cell=>cell.join(','))))
+ const path=[]
+ let blocked=false
+ for(let i=0;i<=Math.abs(distance);i++){
+   const offset=i*Math.sign(distance),x=sx+(horizontal?offset:0),z=sz+(horizontal?0:offset)
+   const id=x+','+z
+   if(waterObjects.has(id)||grid.get(id)<0||portSizes[grid.get(id)]){blocked=true;break}
+   if(grid.has(id))continue
+   grid.set(id,1);path.push([1,x,z,horizontal?1:0])
+ }
+ if(click){
+   ghost.visible=false
+   if(blocked)return hint('路线上有水上物件，请先移开或绕行')
+   if(path.length)commit(items.concat(path));else hint('这里已有浮台或栈桥')
+   return
+ }
+ ghost.clear();ghost.visible=true;ghost.position.set(0,0,0);ghost.rotation.y=0
+ marker.material.color.set(blocked?0xff624b:0x72fada)
+ for(const [,x,z,r] of path){
+   const deck=bridgeAt(grid,x,z,r).clone()
+   deck.position.set(2*x,0,2*z);ghost.add(deck)
+   const tile=marker.clone();tile.position.set(2*x,.31,2*z);ghost.add(tile)
+ }
+ hint(blocked?'水上物件挡住了路线 · 松开取消':'松开铺设 '+path.length+' 段 · Esc 取消')
+}
+let last,occupied
+function action(e,click=false){
+ if(document.body.className)return
+ last=e
+ let p=point(e),x=Math.round(p.x/2),z=Math.round(p.z/2),k=held?held[0]:tool
+ if(painting||k>=MOVE){const hit=ray.intersectObjects(town.children,false)[0];if(hit){const picked=hit.object.userData.cells[hit.instanceId];x=picked[1];z=picked[2]}}
+ const top=occupied.get(x+','+z)
+ if(painting){
+   ghost.visible=false
+   if(!top||!vessels[top[0]]){if(click)hint('请点击已放置的载具');return}
+   const [type,ax,az,r,old=defaults[type]]=top
+   const f=footprint(top)
+   ghost.clear();ghost.visible=true;ghost.position.set(f.cx,.025,f.cz);ghost.rotation.y=0
+   const highlight=marker.clone()
+   highlight.scale.set(f.width*2-.05,.01,f.depth*2-.05)
+   highlight.material.color.setHex(paints[tint][1]);ghost.add(highlight)
+   if(click&&old!==tint)commit(items.map(a=>a===top?[type,ax,az,r,tint]:a))
+   return
+ }
+ const editing=k>=MOVE
+ const target=editing&&top?top:[k,x,z,rot]
+ const {cx,cz,width,depth}=footprint(target)
+ ghost.clear();ghost.visible=true;ghost.position.set(cx,.32,cz);ghost.rotation.y=target[3]*Math.PI/2
+ const tile=marker.clone()
+ tile.scale.set(2*width-.01,.04,2*depth-.01)
+ tile.rotation.y=-ghost.rotation.y
+ ghost.add(tile)
+ let valid=editing?!!top:height(k)?!top||top[0]===0:!top
+ if(portSizes[k]||vessels[k]){
+   valid=cellsOf(target).every(([a,b])=>{
+     const other=occupied.get(a+','+b)
+     return !other||other===held
+   })
+ }
+ marker.material.color.set(valid&&tool!==REMOVE?0xb2ffc1:0xff624b)
+ if(k<MOVE&&valid){if(height(k)&&!top){const base=models[0].clone();base.position.y=-.32;ghost.add(base)}
+ if(k===1)ghost.rotation.y=0
+ const color=held?held[4]:tint
+ let preview=(vessels[k]?vesselAsset(k,color):k===1?bridgeAt(supports(items.filter(a=>a!==held)),x,z,rot):k>=15&&k<=17?farmAsset(farmGrid(items,held),k,x,z,rot):models[k]).clone();preview.position.y=height(k)-.32;ghost.add(preview)}
+ if(!click)return
+ if(!valid){hint(portSizes[k]?'整块区域需要空水面':top?'这里已有物件，请先移动或拆除':'请点击物件所在的格子');return}
+ if(k===REMOVE)return commit(items.filter(a=>a!==top))
+ if(k===MOVE){held=top;rot=top[3];hint();ghost.visible=false;return}
+ let next=items.filter(a=>a!==held)
+ if(!top&&height(k))next.push([0,x,z,0])
+ next.push(vessels[k]?[k,x,z,rot,held?(held[4]??defaults[k]):tint]:[k,x,z,rot]);commit(next)
+}
+let down
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,start:point(e),focus:focus.clone(),angle,pitch,pave:tool===1&&e.button===0&&!e.shiftKey&&!document.body.className,right:e.button===2||e.shiftKey}}
+canvas.onpointermove=e=>{
+ if(!down)return action(e)
+ let dx=e.clientX-down.x,dy=e.clientY-down.y
+ if(Math.hypot(dx,dy)<4&&!down.drag)return
+ down.drag=true;ghost.visible=false
+ if(down.pave)return bridgeLine(down.start,point(e),false)
+ if(down.right){angle=down.angle-dx*.009;pitch=T.MathUtils.clamp(down.pitch+dy*.006,.27,1.48)}
+ else focus.add(down.start.clone().sub(point(e)))
+ camera()
+}
+canvas.onpointerup=e=>{if(down?.drag&&down.pave)bridgeLine(down.start,point(e),true);else if(down&&!down.drag&&!down.right&&e.button===0)action(e,true);down=null}
+canvas.onpointercancel=()=>{down=null;ghost.visible=false;hint()}
+canvas.onpointerleave=()=>ghost.visible=false
+function zoom(s){size=T.MathUtils.clamp(size*s,5,56);camera();ghost.visible=false}
+canvas.onwheel=e=>zoom(Math.exp(e.deltaY*.001))
+$('plus').onclick=()=>zoom(.82);$('minus').onclick=()=>zoom(1.22)
+$('home').onclick=()=>{focus.set(0,0,0);size=18;angle=.56;pitch=.65;camera()}
+$('rotate').onclick=()=>{rot=(rot+1)%4;hint();if(last)action(last)}
+$('light').onclick=()=>{
+ night=!night;uniforms.night.value=+night;sky.intensity=night?.59:1.85;sun.intensity=night?.42:2.25
+ sky.color.set(night?0x86acff:0xfffaff);mats[0xffbf48].emissive.set(night?gold:0)
+ for(const glass of [0x16495c,0x174457])mats[glass].emissive.set(night?0xffaa46:0)
+ $('light').textContent=night?'☀':'☾'
+}
+$('back').onclick=$('photo').onclick=()=>{ghost.visible=false;document.body.classList.toggle('clean')}
+$('shot').onclick=()=>{ghost.visible=false;renderer.render(scene,cam);let a=document.createElement('a');a.href=canvas.toDataURL();a.download='潮汐小镇.png';a.click()}
+onkeydown=e=>{
+ if(e.key==='Escape'){down=null;document.body.className='';choose(tool)}
+ if(e.code==='KeyR'&&!e.ctrlKey&&!down)$('rotate').click()
+ if(e.ctrlKey&&['KeyZ','KeyY'].includes(e.code)){e.preventDefault();$(e.code==='KeyY'||e.shiftKey?'redo':'undo').click()}
+}
+onresize();category(0);build()
+renderer.setAnimationLoop(t=>{uniforms.t.value=t*.001;renderer.render(scene,cam)})
+

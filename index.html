@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>潮汐小镇 · 水上造景</title>
+<style>
+*{box-sizing:border-box;user-select:none}body{margin:0;overflow:hidden;color:#174958;font:14px "Microsoft Yahei",sans-serif}canvas{display:block;touch-action:none}aside,header,footer,nav,#msg{position:fixed;display:flex;align-items:center;gap:6px;background:#fffcefef;border:1px solid #fff;border-radius:21px;padding:7px;box-shadow:0 6px 22px #074e6030}header{top:22px;left:24px;padding:10px 19px 10px 11px;gap:12px}strong{font-size:19px;letter-spacing:2px}small{display:block;font-size:11px;color:#598187;margin-top:2px}aside{right:24px;top:22px}nav{right:24px;top:39%;flex-direction:column}button{border:0;border-radius:14px;color:inherit;background:transparent;cursor:pointer;font:bold 14px inherit;font-family:inherit;padding:9px;min-width:40px}button:hover{background:#d6eee5}button.on{background:#146779;color:white}aside button,nav button{font-size:21px;line-height:22px}footer,#msg{bottom:24px;left:50%;transform:translateX(-50%);max-width:96vw}footer{overflow:auto;align-items:stretch}footer button{min-width:74px;padding:4px;font-size:13px;white-space:nowrap}img{width:68px;display:block;margin:auto}#msg{bottom:148px;white-space:nowrap;padding:8px 17px;background:#10465bc9;color:white;border:none;font-size:13px;pointer-events:none}body.clean :is(header,aside,footer,nav,#msg){display:none}#back{display:none;position:fixed;right:14px;top:12px;background:#ffffff90}.clean #back{display:block}svg{width:42px;height:42px} @media(max-width:760px){header{left:6px;top:6px;padding:7px}svg{display:none}strong{font-size:14px}aside{right:5px;top:6px;gap:0;padding:4px}aside button{min-width:30px;padding:7px}nav{right:5px}footer{left:2%;transform:none;bottom:9px}#msg{bottom:132px;font-size:11px}}
+
+section{position:fixed;display:flex;bottom:24px;left:50%;transform:translateX(-50%);max-width:96vw;gap:6px}
+footer{position:static;transform:none;flex:1 1 auto;scrollbar-width:thin}
+#tabs{display:grid;grid-template-columns:repeat(2,auto);background:#fffcefee;padding:6px;border-radius:19px;gap:3px}
+#tabs button{width:55px;padding:4px;font-size:13px}
+.clean section{display:none}
+@media(max-width:760px){section{bottom:9px}#tabs button{width:44px;padding:3px}}
+.slide{align-self:center;background:#fffcefef;min-width:29px;font-size:25px;padding:6px 3px}.slide:disabled{opacity:.5}footer{scrollbar-width:none}footer::-webkit-scrollbar{display:none}
+
+#boatTab{grid-column:span 2;width:100%}
+#tabs button{padding:2px}
+#palette{position:fixed;bottom:149px;left:50%;transform:translateX(-50%);background:#fffcefef;border-radius:24px;padding:6px;box-shadow:0 3px 13px #17495833;white-space:nowrap}
+#palette:not([hidden]){display:flex;align-items:center;gap:5px}
+#palette .paint{min-width:0;width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #14384030}
+#palette .selected{outline:2px solid #144e60;outline-offset:1px}
+#palette:not([hidden])+#msg{bottom:213px}
+.clean #palette:not([hidden]){display:none}
+@media(max-width:460px){#palette .paint{width:21px;height:21px;padding:1px}#repaint{font-size:11px;padding:5px}}
+</style>
+<header><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#157589"/><path fill="#ffca74" d="M21 6v19H9z"/><path fill="#fff" d="M24 12v13h10zM8 27h28l-5 5H13z"/><path stroke="white" fill="none" d="M10 35q4 -3 8 0t8 0t8 0"/></svg><div><strong>潮汐小镇</strong><small id="status">自由造景</small></div></header>
+<aside><button id="undo" title="撤销 Ctrl+Z">↶</button><button id="redo" title="重做 Ctrl+Y">↷</button><button id="light" title="昼夜切换">☾</button><button id="photo" title="欣赏模式">⛶</button><button id="shot" title="保存照片">▣</button><button id="clearAll" title="清空场景">⌫</button></aside>
+<nav><button id="plus" title="放大">＋</button><button id="minus" title="缩小">−</button><button id="home" title="回到中心">⌂</button><button id="rotate" title="旋转 R">⟳</button></nav>
+<div id="palette" hidden><button id="repaint">给已有船换色</button></div><div id="msg"></div><section><div id="tabs"><button id="basic">基础</button><button id="townTab">小镇</button><button id="farmTab">田园</button><button id="portTab">港口</button><button id="boatTab">载具</button></div><button class="slide" id="prev" aria-label="上一页">‹</button><footer></footer><button class="slide" id="next" aria-label="下一页">›</button></section><button id="back">返回编辑</button>
+<script src="three.min.js"></script><script src="farm-shapes.js"></script><script src="farm.js"></script><script src="town.js"></script><script src="coastal.js"></script><script src="ocean.js"></script><script src="waterfront.js"></script><script src="harbor.js"></script><script src="port.js"></script><script src="vessels.js"></script><script src="game.js"></script></html>
