@@ -10,7 +10,7 @@ footer{position:static;transform:none;flex:1 1 auto;scrollbar-width:thin}
 @media(max-width:760px){section{bottom:9px}#tabs button{width:44px;padding:3px}}
 .slide{align-self:center;background:#fffcefef;min-width:29px;font-size:25px;padding:6px 3px}.slide:disabled{opacity:.5}footer{scrollbar-width:none}footer::-webkit-scrollbar{display:none}
 
-#boatTab{grid-column:span 2;width:100%}
+
 #tabs button{padding:2px}
 #palette{position:fixed;bottom:149px;left:50%;transform:translateX(-50%);background:#fffcefef;border-radius:24px;padding:6px;box-shadow:0 3px 13px #17495833;white-space:nowrap}
 #palette:not([hidden]){display:flex;align-items:center;gap:5px}
@@ -19,9 +19,25 @@ footer{position:static;transform:none;flex:1 1 auto;scrollbar-width:thin}
 #palette:not([hidden])+#msg{bottom:213px}
 .clean #palette:not([hidden]){display:none}
 @media(max-width:460px){#palette .paint{width:21px;height:21px;padding:1px}#repaint{font-size:11px;padding:5px}}
+
+#people{font-size:14px}#peoplePanel{position:fixed;top:89px;right:24px;border-radius:18px;background:#fffcefef;padding:8px;box-shadow:0 6px 22px #074e6030}
+#peoplePanel strong{font-size:14px;display:block;margin:4px 9px;letter-spacing:1px}
+#peopleNext{background:#146779;color:white}.clean #peoplePanel{display:none}
+@media(max-width:760px){#peoplePanel{top:58px;right:6px}#people{font-size:12px;padding-inline:3px}}
+#otherTown{font-size:12px;color:#146779;margin-left:6px;text-decoration:none}@media(max-width:580px){header{top:54px}} 
+#preset,#sail{font-size:13px;background:#fff6db;line-height:20px}
+#sail.on{background:#146779}
+#roster{display:grid;grid-template-columns:1fr auto 24px auto;align-items:center;padding:5px 8px;gap:4px;text-align:center}
+#roster span{text-align:left}
+#roster button{padding:3px;min-width:29px;background:#dceee7;font-weight:bold}
+#roster button:disabled{opacity:.35}
+#peoplePanel{max-height:72vh;overflow:auto;z-index:4}
+@media(max-width:760px){nav{top:27%}nav button{min-width:32px;padding:6px}#sail,#preset{padding:5px}}
 </style>
-<header><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#157589"/><path fill="#ffca74" d="M21 6v19H9z"/><path fill="#fff" d="M24 12v13h10zM8 27h28l-5 5H13z"/><path stroke="white" fill="none" d="M10 35q4 -3 8 0t8 0t8 0"/></svg><div><strong>潮汐小镇</strong><small id="status">自由造景</small></div></header>
-<aside><button id="undo" title="撤销 Ctrl+Z">↶</button><button id="redo" title="重做 Ctrl+Y">↷</button><button id="light" title="昼夜切换">☾</button><button id="photo" title="欣赏模式">⛶</button><button id="shot" title="保存照片">▣</button><button id="clearAll" title="清空场景">⌫</button></aside>
-<nav><button id="plus" title="放大">＋</button><button id="minus" title="缩小">−</button><button id="home" title="回到中心">⌂</button><button id="rotate" title="旋转 R">⟳</button></nav>
-<div id="palette" hidden><button id="repaint">给已有船换色</button></div><div id="msg"></div><section><div id="tabs"><button id="basic">基础</button><button id="townTab">小镇</button><button id="farmTab">田园</button><button id="portTab">港口</button><button id="boatTab">载具</button></div><button class="slide" id="prev" aria-label="上一页">‹</button><footer></footer><button class="slide" id="next" aria-label="下一页">›</button></section><button id="back">返回编辑</button>
-<script src="three.min.js"></script><script src="farm-shapes.js"></script><script src="farm.js"></script><script src="town.js"></script><script src="coastal.js"></script><script src="ocean.js"></script><script src="waterfront.js"></script><script src="harbor.js"></script><script src="port.js"></script><script src="vessels.js"></script><script src="game.js"></script></html>
+<header><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#157589"/><path fill="#ffca74" d="M21 6v19H9z"/><path fill="#fff" d="M24 12v13h10zM8 27h28l-5 5H13z"/><path stroke="white" fill="none" d="M10 35q4 -3 8 0t8 0t8 0"/></svg><div><strong id="townName">潮汐小镇</strong><a id="otherTown" href="?town=quay">原小镇 ↗</a><small id="status">自由造景</small></div></header>
+<aside><button id="people" title="居民与跟随视角">居民</button><button id="undo" title="撤销 Ctrl+Z">↶</button><button id="redo" title="重做 Ctrl+Y">↷</button><button id="light" title="昼夜切换">☾</button><button id="photo" title="欣赏模式">⛶</button><button id="shot" title="保存照片">▣</button><button id="clearAll" title="清空场景">⌫</button></aside>
+<div id="peoplePanel" hidden><strong id="peopleName"></strong><div id="roster"></div><button id="peopleNext">切换跟随</button><button id="peopleExit">回到小镇</button><button id="peopleToggle"></button></div><nav><button id="preset" title="载入潮汐大湾预设">预设</button><button id="sail" aria-pressed="false">开船</button><button id="plus" title="放大">＋</button><button id="minus" title="缩小">−</button><button id="home" title="回到中心">⌂</button><button id="rotate" title="旋转 R">⟳</button></nav>
+<div id="palette" hidden><button id="repaint">给已有船换色</button></div><div id="msg"></div><section><div id="tabs"><button id="basic">基础</button><button id="townTab">小镇</button><button id="farmTab">田园</button><button id="portTab">港口</button><button id="boatTab">载具</button><button id="streetTab">街道</button></div><button class="slide" id="prev" aria-label="上一页">‹</button><footer></footer><button class="slide" id="next" aria-label="下一页">›</button></section><button id="back">返回编辑</button>
+<script src="three.min.js"></script><script src="farm-shapes.js"></script><script src="farm.js"></script><script src="town.js"></script><script src="coastal.js"></script><script src="ocean.js"></script><script src="waterfront.js"></script><script src="harbor.js"></script><script src="port.js"></script><script src="vessels.js"></script><script src="streets.js"></script><script src="residents.js"></script><script src="grand-bay.js"></script><script src="sea-life.js"></script><script src="breeze.js"></script><script src="game.js"></script></html>
+
+

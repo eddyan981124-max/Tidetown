@@ -9,14 +9,15 @@ function mapShore(list,center,force=false){
  coastPixels.fill(0)
  for(const entry of list)for(const [x,z] of cellsOf(entry)){
    const k=entry[0]
-   if(channelCell(entry,x,z))continue
+   if(channelCell(entry,x,z)||underSpan(entry,x,z))continue
    const i=x-origin.x+128,j=z-origin.y+128
    if(i<0||i>=256||j<0||j>=256)continue
+   if(vessels[k]&&breeze.running)continue
    if(vessels[k]){
      const {cx,cz}=footprint(entry)
      coastPixels[j*256+i]=k===35?10:k===33?20:cx!==2*x?(cx>2*x?30:40):(cz>2*z?50:60)
    }
-   if(k===20||k===21||(k>=23&&portSizes[k]))coastPixels[j*256+i]=255
+   if(civicSizes[k]||k===20||k===21||(k>=23&&portSizes[k]))coastPixels[j*256+i]=255
    if(k<2||k===15||k===16||k===17)coastPixels[j*256+i]=k===1?80:k>=15?160:255
  }
  coastMap.needsUpdate=true

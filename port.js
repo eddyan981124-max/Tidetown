@@ -1,7 +1,7 @@
 // Store a single north-west anchor per structure. Dimensions are in two-unit tiles.
 const portSizes={19:[2,3],20:[3,2],21:[2,2],22:[3,3],23:[3,2],24:[3,2],25:[2,1],26:[2,2],27:[3,3],28:[2,2],29:[3,2],30:[3,2],31:[3,2],32:[3,2]}
 function footprint([k,x,z,r]){
- const [w,d]=portSizes[k]||vessels[k]||[1,1]
+ const [w,d]=portSizes[k]||civicSizes[k]||vessels[k]||[1,1]
  const width=r%2?d:w,depth=r%2?w:d
  return {x,z,width,depth,cx:x*2+width-1,cz:z*2+depth-1}
 }
@@ -15,7 +15,9 @@ function occupiedBy(list,skip){
    if(entry===skip)continue
    for(const [x,z] of cellsOf(entry)){
      const id=x+','+z
-     if(entry[0]!==0||!map.has(id))map.set(id,entry)
+     const prior=map.get(id)
+     if(!prior||prior[0]===0||vessels[entry[0]]||isDecor(entry[0])||
+       (entry[0]!==0&&!vessels[prior[0]]&&!isDecor(prior[0])))map.set(id,entry)
    }
  }
  return map

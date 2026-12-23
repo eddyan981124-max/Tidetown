@@ -71,6 +71,7 @@ function vesselModel(k,{part,cyl}){
  }
  box(teal,0,.665,z+.898,.652,.313,.069)
  for(let i=-1;i<=1;i++)box(cream,0,.67+i*.088,z+.944,.584,.045,.022)
+ if(k>=51)return aftModule(k,{part,cyl,body,teal,cream,iron,glass,light,verm,coat,box,oval,face,rod})
  if(k===36){
    box(cream,0,1.031,-1.012,1.441,1.355,1.827)
    coat(box(body,0,.487,-1.014,1.478,.16,1.821))
@@ -98,5 +99,138 @@ function vesselModel(k,{part,cyl}){
    for(let t of [-1,1])oval(verm,t*.539,.67,-1.247,.139,.215,.14)
    box(wood,0,.55,-.436,1.184,.298,.48)
    for(let i=0;i<4;i++)oval(blue,-.413+i*.276,.721,-.433,.085,.067,.188)
+ }
+}
+// The two V02 aft modules share the same bow. V09 is one independently paintable unit.
+const fleetNames=['货运艇','生活艇','领航艇','宣传艇','调查艇','接驳艇','集装箱艇','餐车艇','医疗艇']
+const tallBoats=new Set([53,54,55,59])
+;[1,5,0,7,2,3,7,0,6].forEach((t,i)=>{vessels[51+i]=[1,2];defaults[51+i]=t})
+
+function aftModule(k,{part,cyl,body,teal,cream,iron,glass,light,verm,coat,box,oval,face,rod}){
+ const mint=0x7ad6cd,sky=0x84d9ed,brass=0xffad29
+ const painted=(...dims)=>coat(box(body,...dims))
+ const side=(c,x,y,z,r,h=.036)=>cyl(c,x,y,z,r,h).rotation.z=Math.PI/2
+ function cabin(){
+   box(cream,0,1.005,-1,1.413,1.267,1.804)
+   painted(0,.526,-1,1.453,.208,1.839)
+ }
+ function canopy(c,y,h){
+   const half=new T.CylinderGeometry(1,1,1,24,1,false,-Math.PI/2,Math.PI)
+   part(half,c,0,y,-1,.763,1.859,h).rotation.x=-Math.PI/2
+   box(c,0,y,-1,1.526,.094,1.855)
+ }
+ if(k===51){
+   for(const s of [-1,1]){
+     painted(s*.674,.692,-1,.117,.609,1.841)
+     painted(0,.692,-1+s*.859,1.352,.609,.116)
+     box(cream,s*.674,1.007,-1,.133,.069,1.836)
+   }
+   for(const [x,z,h,c] of [[-.294,-1.39,.798,deck],[.29,-1.336,1.049,wood],[0,-.612,.709,deck]]){
+     box(c,x,.39+h/2,z,.545,h,.601)
+     for(const s of [-1,1])box(0xf8cf8f,x+s*.175,.39+h/2,z,.046,h+.024,.622)
+   }
+ }else if(k===52||k===53){
+   cabin()
+   for(const s of [-1,1]){
+     box(teal,s*.706,1.139,-1,.073,.713,1.339)
+     box(glass,s*.745,1.139,-1,.042,.597,1.236)
+     box(cream,s*.773,1.139,-1,.037,.624,.065)
+     box(sky,s*.771,1.345,-.704,.021,.062,.392)
+   }
+   if(k===52){
+     canopy(cream,1.591,.168)
+     for(let j=0;j<8;j++)box(j%2?cream:verm,0,1.464,-1.566+j*.162,1.72,.071,.159)
+     face(teal,0,1.118,-1.914,.253);face(sky,0,1.118,-1.943,.19)
+   }else{
+     painted(0,1.606,-1,1.47,.103,1.816)
+     cyl(iron,-.19,2.313,-1.356,.039,1.396)
+     for(let j=0;j<=1;j++)box(j?verm:brass,.115,2.568+j*.297,-1.356,.628,.234,.05).rotation.z=.1
+     oval(light,-.19,3.044,-1.356,.074,.077,.074)
+     cyl(teal,-.339,1.798,-.535,.059,.343)
+     cyl(cream,-.339,2.022,-.535,.295,.091).rotation.z=-.874
+     rod(iron,[-.339,2.022,-.535],[-.091,2.229,-.535])
+     face(verm,.329,1.875,-.993,.21,.44)
+     for(let j=0;j<5;j++)face(deck,.329,1.875,-1.114+j*.061,.221,.045)
+   }
+ }else if(k===54){
+   painted(0,.722,-1,1.425,.667,1.789)
+   for(const s of [-1,1]){
+     for(let j=0;j<3;j++)box(cream,s*.715,.573+j*.152,-1,.05,.058,1.096)
+     part(cone,verm,0,1.743,-1+s*.82,.234,.298,.234).rotation.x=-s*Math.PI/2
+     face(cream,0,1.743,-1+s*.951,.245)
+     face(iron,0,1.743,-1+s*.983,.155)
+   }
+   box(cream,0,1.77,-1,.196,1.498,1.377)
+   for(let s of [-1,1]){
+     box(brass,s*.101,1.771,-1,.038,1.367,1.254)
+     side(teal,s*.139,1.769,-1,.517)
+     // Sun rising over two waves.
+     side(gold,s*.165,1.887,-1,.259)
+     for(let j=0;j<2;j++)box(white,s*.192,1.531+.132*j,-1,.032,.069,.672+j*.13)
+   }
+ }else if(k===55){
+   box(cream,0,.602,-1,1.463,.421,1.815)
+   for(let s of [-1,1]){
+     rod(verm,[s*.572,.78,-1.65],[s*.572,2.163,-1.401],.106)
+     rod(verm,[s*.572,.78,-.623],[s*.572,2.163,-1.401],.075)
+     side(iron,s*.579,.935,-.603,.247,.134)
+     side(brass,s*.663,.935,-.603,.133)
+   }
+   box(brass,0,2.176,-1.407,1.452,.235,.234)
+   for(let j=-2;j<=2;j++)box(iron,j*.199,2.175,-1.285,.081,.216,.029).rotation.z=.451
+   cyl(iron,0,1.801,-1.397,.019,.608)
+   oval(gold,0,1.319,-1.397,.279,.321,.279)
+   face(glass,0,1.335,-1.157,.144);side(glass,.245,1.335,-1.397,.134)
+   box(teal,0,.943,-.438,.748,.282,.391)
+   box(sky,0,1.087,-.438,.573,.042,.26)
+ }else if(k===56){
+   for(let s of [-1,1]){
+     for(let z of [-1.788,-.217])cyl(cream,.636*s,.956,z,.047,1.2)
+     painted(s*.493,.558,-1,.392,.31,1.624)
+     box(cream,s*.493,.762,-1,.386,.129,1.57)
+     box(cream,s*.673,.935,-1,.099,.373,1.566)
+   }
+   canopy(sky,1.507,.31)
+   for(let s of [-1,1])painted(s*.746,1.517,-1,.069,.105,1.817)
+ }else if(k===57){
+   box(verm,0,1.025,-1,1.382,1.269,1.745)
+   for(let s of [-1,1]){
+     for(let j=0;j<7;j++)box(0xf68234,s*.692,1.029,-1.687+j*.229,.06,1.133,.123)
+     box(cream,s*.545,1.038,-1.884,.051,1.157,.049)
+     painted(s*.69,1.029,-1.859,.099,1.281,.112)
+   }
+   for(let y of [.45,1.653])painted(0,y,-1,1.465,.103,1.808)
+   box(cream,.733,1.204,-.516,.025,.267,.384)
+ }else if(k===58){
+   cabin();canopy(cream,1.583,.293)
+   for(let s of [-1,1]){
+     box(iron,s*.712,1.143,-1.208,.04,.662,1.011)
+     box(deck,s*.793,.858,-1.208,.303,.081,1.188)
+     for(let j=0;j<7;j++){
+       const z=-1.687+j*.161,c=j%2?white:verm
+       box(c,s*.831,1.48,z,.338,.072,.162).rotation.z=-s*.37
+       side(c,s*.962,1.401,z,.081)
+     }
+     for(let j=0;j<3;j++)cyl([gold,verm,mint][j],s*.799,.997,-1.495+j*.27,.06,.195)
+     side(verm,s*.735,1.189,-.398,.26)
+     for(let y of [1.118,1.254])box(deck,s*.766,y,-.398,.04,.08,.324)
+     box(mint,s*.775,1.184,-.398,.043,.042,.351)
+   }
+ }else if(k===59){
+   cabin();box(0x24b9ca,0,1.628,-1,1.481,.17,1.84)
+   cyl(iron,0,1.736,-1,.184,.077);oval(0x137dfe,0,1.859,-1,.145,.186,.145)
+   for(let s of [-1,1]){
+     side(0x148598,s*.72,1.146,-1.35,.337)
+     const pts=[[-.244,0],[-.094,0],[-.024,.151],[.052,-.136],[.119,0],[.236,0]]
+     for(let j=1;j<pts.length;j++){
+       const pt=i=>[s*.75,1.146+pts[i][1],-1.35+pts[i][0]]
+       rod(white,pt(j-1),pt(j),.018)
+     }
+     for(let z of [-.76,-.394]){
+       box(teal,s*.709,1.025,z,.035,.995,.341)
+       box(white,s*.734,1.025,z,.035,.958,.308)
+       box(glass,s*.759,1.237,z,.036,.356,.24)
+     }
+   }
  }
 }
