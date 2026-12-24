@@ -25,8 +25,7 @@ function createBreeze(){
    for(const mesh of group.children)mesh.userData.cells.forEach((entry,i)=>{
      const boat=fleet.get(entry)
      if(!boat)return
-     const base=new T.Matrix4()
-     mesh.getMatrixAt(i,base);mesh.frustumCulled=false
+     const base=mesh.userData.matrices[i]
      boat.parts.push({mesh,i,base})
    })
    reset()

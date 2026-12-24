@@ -16,11 +16,12 @@ function farmFrame(r,w,h,corner,bevel){
  shape.holes.push(path(r-w/2+bevel,corner-w+bevel))
  return new T.ExtrudeGeometry(shape,{depth:h-2*bevel,bevelSize:bevel,bevelThickness:bevel,bevelSegments:4,curveSegments:8}).center().rotateX(-Math.PI/2)
 }
-function softBlock(w,h,d){
- const id=[w,h,d].join(',')
+function softBlock(w,h,d,steps=6){
+ const id=[w,h,d,steps].join(',')
  if(farmShapes.has(id))return farmShapes.get(id)
  const bevel=Math.min(w,h,d)*.42
- const geo=new T.BoxGeometry(w,h,d,6,6,6)
+ const geo=new T.BoxGeometry(w,h,d,steps,steps,steps)
+ geo.userData.soft=[w,h,d]
  const p=geo.attributes.position,n=geo.attributes.normal
  const v=new T.Vector3(),center=new T.Vector3(),normal=new T.Vector3()
  const limit=new T.Vector3(w/2-bevel,h/2-bevel,d/2-bevel),low=limit.clone().negate()

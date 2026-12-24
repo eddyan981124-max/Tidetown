@@ -1,7 +1,7 @@
 // One texel per cell. Only the four closest grid centres can reach a foam band.
 const coastSize=256,coastPixels=new Uint8Array(coastSize*coastSize)
 const coastMap=new THREE.DataTexture(coastPixels,coastSize,coastSize,THREE.RedFormat)
-const uniforms={t:{value:0},night:{value:0},coast:{value:coastMap},origin:{value:new THREE.Vector2()}}
+const uniforms={weather:{value:0},mistColor:{value:new THREE.Color()},t:{value:0},night:{value:0},coast:{value:coastMap},origin:{value:new THREE.Vector2()}}
 function mapShore(list,center,force=false){
  const origin=uniforms.origin.value
  if(!force&&Math.abs(center.x*.5-origin.x)<64&&Math.abs(center.z*.5-origin.y)<64)return
@@ -32,7 +32,8 @@ void main(){
 fragmentShader:`varying vec2 p;
 uniform sampler2D coast;
 uniform vec2 origin;
-uniform float t,night;
+uniform float t,night,weather;
+uniform vec3 mistColor;
 float hash(vec2 v){
  vec3 a=fract(v.xyx*vec3(.1031,.11369,.13787));
  a+=dot(a,a.yzx+19.19);
@@ -90,6 +91,13 @@ void main(){
  c*=1.-.29*(1.-smoothstep(-.02,.31,d));
  c=mix(c,vec3(.81,1.,.95),.82*foam+.57*echo);
  vec3 midnight=c*vec3(.157,.285,.443)+vec3(.021,.023,.077)+glint*vec3(.13,.23,.29);
- gl_FragColor=vec4(mix(c,midnight,night),1.);
+ vec3 seaColor=mix(c,midnight,night);
+ if(weather>.5){
+   float range=dot(cameraPosition-vec3(p.x,-.17,p.y),vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]));
+   float veil=weather<1.5?smoothstep(65.,126.,range):smoothstep(80.,153.,range);
+   if(weather>1.5)seaColor*=vec3(.79,.82,.9);
+   seaColor=mix(seaColor,mistColor,veil);
+ }
+ gl_FragColor=vec4(seaColor,1.);
 }`})
 

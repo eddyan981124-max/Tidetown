@@ -29,7 +29,7 @@ function bridge(mask){
  return bridges.get(mask)
 }
 const waterline=-.17
-function roundedSlab(width,depth,radius,bevel){
+function roundedSlab(width,depth,radius,bevel,far=false){
  const a=width/2-bevel,r=radius-bevel
  const shape=new T.Shape()
  shape.moveTo(-a+r,-a)
@@ -37,7 +37,9 @@ function roundedSlab(width,depth,radius,bevel){
  shape.lineTo(a,a-r);shape.quadraticCurveTo(a,a,a-r,a)
  shape.lineTo(-a+r,a);shape.quadraticCurveTo(-a,a,-a,a-r)
  shape.lineTo(-a,-a+r);shape.quadraticCurveTo(-a,-a,-a+r,-a)
- return new T.ExtrudeGeometry(shape,{depth:depth-2*bevel,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2,curveSegments:5}).center().rotateX(-Math.PI/2)
+ const geo=new T.ExtrudeGeometry(shape,{depth:depth-2*bevel,bevelSize:bevel,bevelThickness:bevel,bevelSegments:far?1:2,curveSegments:far?2:5}).center().rotateX(-Math.PI/2)
+ geo.userData.slab=[width,depth,radius,bevel]
+ return geo
 }
 function onWater(k){return !!vessels[k]||(k>=15&&k<=17)}
 function model(k,mask=k===1?5:0){
@@ -172,19 +174,8 @@ function build(){
  paved=new Set(items.filter(a=>a[0]===37).map(a=>a[1]+","+a[2]))
  mapShore(items,focus,true)
  const grid=supports(items),farms=farmGrid(items)
- town.children.forEach(m=>m.dispose());town.clear()
- const batches=new Map(),obj=new T.Object3D()
- let cellRef;function add(m){(m.cells??=[]).push(cellRef);if(!batches.has(m))batches.set(m,[]);m.updateMatrix();batches.get(m).push(obj.matrix.clone().multiply(m.matrix))}
- items.forEach(entry=>{cellRef=entry;const [k,x,z,r]=entry
- const {cx,cz}=footprint(entry)
- obj.position.set(cx,height(k)+(isDecor(k)&&paved.has(x+","+z)?.09:0),cz);obj.rotation.y=k===1||k===37?0:r*Math.PI/2;obj.updateMatrix()
- 
- const asset=k===37?streetAt(grid,x,z):k===50&&entry[4]===false?closedBridge:vessels[k]?vesselAsset(k,entry[4]):k===1?bridgeAt(grid,x,z,r):farmAsset(farms,k,x,z,r)
- asset.children.forEach(add)
- })
- for(let [m,matrices] of batches){
- const mesh=new T.InstancedMesh(m.geometry,m.material,matrices.length)
- mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cells=m.cells;m.cells=[];matrices.forEach((a,i)=>mesh.setMatrixAt(i,a));town.add(mesh)}
+ updateBlocks(grid,farms)
+ renderer.shadowMap.needsUpdate=true
  breeze.bind(items,town)
  $('status').textContent=items.length+' 件 · 已自动保存'
  try{localStorage.setItem(key,JSON.stringify(items))}catch{$('status').textContent='无法保存 · 临时模式'}
@@ -242,7 +233,7 @@ function choose(i){
  hint()
 }
 function hint(s){
- if(breeze.running&&!s)s='巡航中 · 拖动浏览 · 点「归港」返回建造'
+ if(breeze.running&&!s)s='巡航中 · 点水面惊鱼 · 点「归港」返回建造'
  if(residents.watching)s="右拖旋转视角 · Esc 返回小镇"
  const id=held?held[0]:tool
  if(!s&&id===37)s='点击或拖动铺街 · 自动连接路口 · 中键平移'
@@ -260,7 +251,7 @@ function hint(s){
    const {width,depth}=footprint([id,0,0,rot])
    s=names[id]+' · '+width+' × '+depth+' 格 · '+(held?'移动到空水面':'放在空水面')+' · R 旋转'
  }
- if(!s&&tool>=15&&tool<=18)s=names[tool]+(onWater(tool)?' · 贴边放置同类可合并':' · 自动配浮箱')+' · R 旋转';if(tool===1&&!s)s='点击或拖动铺桥 · 自动转向 · 中键平移 · 右拖旋转';$('msg').textContent=s||((held?'选择新位置':tool===MOVE?'点选物件':tool===REMOVE?'点击拆除':'点击放置 · R 旋转')+'　拖动平移 · 右拖旋转 · 滚轮缩放')}
+ if(!s&&tool>=15&&tool<=18)s=names[tool]+(onWater(tool)?' · 贴边放置同类可合并':' · 自动配浮箱')+' · R 旋转';if(tool===1&&!s)s='点击或拖动铺桥 · 自动转向 · 中键平移 · 右拖旋转';$('msg').textContent=s||((held?'选择新位置':tool===MOVE?'点选物件':tool===REMOVE?'点击拆除':'点击放置 · R 旋转')+'　拖动平移 · 右拖旋转 · 滚轮缩放 · Alt 点击拨水')}
 buttons.forEach(b=>b.onclick=()=>choose(+b.dataset.id))
 function commit(next){historyBack.push(items);if(historyBack.length>80)historyBack.shift();future.length=0;items=next;build();hint()}
 function travel(a,b){if(a.length){b.push(items);items=a.pop();build();hint()}}
@@ -273,7 +264,7 @@ function camera(){
  cam.zoom=1;cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2
  cam.position.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch)).multiplyScalar(90).add(focus)
  sun.target.position.copy(focus);sun.position.set(-14,24,8).add(focus)
- cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld();updateDetail()
 }
 onresize=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);camera()}
 const ray=new T.Raycaster(),plane=new T.Plane(new V(0,1,0),0)
@@ -312,12 +303,13 @@ function bridgeLine(start,end,click){
 }
 let last,occupied,paved
 function action(e,click=false){
+ if(e.altKey){ghost.visible=false;return}
  if(document.body.className||residents.watching||breeze.running)return
  last=e
  let p=point(e),x=Math.round(p.x/2),z=Math.round(p.z/2),k=held?held[0]:tool
  let picked
  if(painting||k>=MOVE||k===50&&!held){
-   for(const hit of ray.intersectObjects(town.children,false)){
+   for(const hit of ray.intersectObjects(blockView.pickable,false)){
      const a=hit.object.userData.cells[hit.instanceId]
      if(painting&&!vessels[a[0]]||k===50&&a[0]!==50)continue
      picked=a;x=a[1];z=a[2];break
@@ -378,7 +370,7 @@ function action(e,click=false){
 }
 let down
 canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onpointerdown=e=>{if(residents.watching&&e.button===0)return;canvas.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,start:point(e),focus:focus.clone(),angle,pitch,pave:!breeze.running&&(tool===1||tool===37)&&e.button===0&&!e.shiftKey&&!document.body.className,right:e.button===2||e.shiftKey}}
+canvas.onpointerdown=e=>{if(residents.watching&&e.button===0)return;canvas.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,start:point(e),focus:focus.clone(),angle,pitch,water:e.altKey||breeze.running||!!document.body.className,pave:!e.altKey&&!breeze.running&&(tool===1||tool===37)&&e.button===0&&!e.shiftKey&&!document.body.className,right:e.button===2||e.shiftKey}}
 canvas.onpointermove=e=>{
  if(!down)return action(e)
  let dx=e.clientX-down.x,dy=e.clientY-down.y
@@ -389,7 +381,7 @@ canvas.onpointermove=e=>{
  else focus.add(down.start.clone().sub(point(e)))
  camera()
 }
-canvas.onpointerup=e=>{if(down?.drag&&down.pave)(tool===37?streetLine:bridgeLine)(down.start,point(e),true);else if(down&&!down.drag&&!down.right&&e.button===0)action(e,true);down=null}
+canvas.onpointerup=e=>{if(down?.drag&&down.pave)(tool===37?streetLine:bridgeLine)(down.start,point(e),true);else if(down&&!down.drag&&!down.right&&e.button===0){if(down.water)weather.touch(e);else action(e,true)}down=null}
 canvas.onpointercancel=()=>{down=null;ghost.visible=false;hint()}
 canvas.onpointerleave=()=>ghost.visible=false
 function zoom(s){size=T.MathUtils.clamp(size*s,residents.watching?2.6:5,100);camera();ghost.visible=false}
@@ -398,9 +390,10 @@ $('plus').onclick=()=>zoom(.82);$('minus').onclick=()=>zoom(1.22)
 $('home').onclick=()=>{residents.leave();const wide=largeBay||items.length>300;focus.set(0,wide?-2.6:-1.2,0);size=wide?Math.max(46,72*innerHeight/innerWidth):28;angle=wide?.29:.41;pitch=wide?.75:.641;camera()}
 $('rotate').onclick=()=>{rot=(rot+1)%4;hint();if(last)action(last)}
 $('light').onclick=()=>{
- night=!night;uniforms.night.value=+night;sky.intensity=night?.59:1.85;sun.intensity=night?.42:2.25
- sky.color.set(night?0x86acff:0xfffaff);mats[0xffbf48].emissive.set(night?gold:0)
+ night=!night;uniforms.night.value=+night;
+ mats[0xffbf48].emissive.set(night?gold:0)
  for(const glass of [0x16495c,0x174457])mats[glass].emissive.set(night?0xffaa46:0)
+ weather.apply()
  $('light').textContent=night?'☀':'☾'
 }
 $('back').onclick=$('photo').onclick=()=>{ghost.visible=false;document.body.classList.toggle('clean')}
@@ -412,6 +405,7 @@ onkeydown=e=>{
 }
 const residents=createResidents()
 const breeze=createBreeze()
+const weather=createWeather()
 $('sail').onclick=()=>{
  if(breeze.running)breeze.stop()
  else{
@@ -426,7 +420,16 @@ $('preset').onclick=()=>{
  focus.set(0,-2.6,0);size=Math.max(46,72*innerHeight/innerWidth);angle=.29;pitch=.75;camera()
 }
 onresize();category(0);build();if(largeBay||items.length>300) $("home").click()
-renderer.setAnimationLoop(t=>{uniforms.t.value=t*.001;breeze.tick(t);residents.tick(t);renderer.render(scene,cam)})
+renderer.shadowMap.autoUpdate=false
+let lastShadow=-Infinity
+renderer.setAnimationLoop(t=>{
+ uniforms.t.value=t*.001;breeze.tick(t);residents.tick(t);weather.tick(t*.001)
+ if(t-lastShadow>=100||renderer.shadowMap.needsUpdate){
+   renderer.shadowMap.needsUpdate=true;lastShadow=t
+ }
+ renderer.render(scene,cam)
+ samplePerformance(t)
+})
 
 
 
