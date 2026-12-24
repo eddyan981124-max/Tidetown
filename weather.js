@@ -1,7 +1,8 @@
 function createWeather(){
  const modes=['☀ 晴天','≋ 薄雾','☂ 小雨']
  let mode=0,last=0,serial=0
- try{mode=[0,1,2].includes(+localStorage.getItem(key+'-weather'))?+localStorage.getItem(key+'-weather'):0}catch{}
+ if(wall)mode=wall.mode
+ else try{mode=[0,1,2].includes(+localStorage.getItem(key+'-weather'))?+localStorage.getItem(key+'-weather'):0}catch{}
  const haze=new T.Fog(0xdcefed,67,124)
  scene.fog=haze
  function apply(){
@@ -56,18 +57,21 @@ function createWeather(){
  function rainfall(t){
    const span=Math.max(10,cam.right*2.2),depth=span*innerHeight/innerWidth
    const c=Math.cos(angle),s=Math.sin(angle)
+   const shiftX=cam.view?.enabled?cam.view.offsetX*2*cam.right/innerWidth:0
+   const shiftZ=cam.view?.enabled?cam.view.offsetY*2*cam.top/(innerHeight*Math.sin(pitch)):0
+   const centerX=focus.x+c*shiftX+s*shiftZ,centerZ=focus.z-s*shiftX+c*shiftZ
    const n=Math.min(drops,Math.ceil(175+span*11))
    for(let i=0;i<n;i++){
      const cycle=t*1.54+i*.61803,h=9*(1-frac(cycle))
      const u=(frac(i*.75487766+Math.floor(cycle)*.323)-.5)*span
      const v=(frac(i*.56984029+Math.floor(cycle)*.271)-.5)*depth/Math.sin(pitch)
-     const x=focus.x+c*u+s*v,z=focus.z-s*u+c*v
+     const x=centerX+c*u+s*v,z=centerZ-s*u+c*v
      coords.setXYZ(2*i,x-h*.22,h+waterline,z)
      coords.setXYZ(2*i+1,x-h*.22-.085,h+waterline+.39,z)
      if(i%3===0&&h>3){
        const pu=(frac(i*.75487766+(Math.floor(cycle)-1)*.323)-.5)*span
        const pv=(frac(i*.56984029+(Math.floor(cycle)-1)*.271)-.5)*depth/Math.sin(pitch)
-       const a=focus.x+c*pu+s*pv,b=focus.z-s*pu+c*pv
+       const a=centerX+c*pu+s*pv,b=centerZ-s*pu+c*pv
        if(open(a,b))ring(a,b,.24,(9-h)/6)
      }
    }
@@ -140,5 +144,5 @@ function createWeather(){
    }
  }
  apply()
- return {apply,tick,touch}
+ return {apply,tick,touch,ripple,get mode(){return mode}}
 }

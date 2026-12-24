@@ -51,7 +51,7 @@ function renderParts(asset){
    const m=part.material
    // Preserve the original emissive controls for night lighting.
    const lamp=m===mats[0xffbf48]||m===mats[0x16495c]||m===mats[0x174457]
-   const id=lamp?m.id:[m.flatShading,m.side,m.roughness,m.metalness].join('/')
+   const id=(part.userData.motion||'')+':'+(lamp?m.id:[m.flatShading,m.side,m.roughness,m.metalness].join('/'))
    if(!batchMaterials.has(id)){
      const mat=m.clone()
      mat.color.set(0xffffff);mat.vertexColors=true
@@ -63,9 +63,9 @@ function renderParts(asset){
  }
  const result=[]
  for(const [id,parts] of groups){
-   const full=mergedGeometry(parts,false)
-   const low=parts.some(m=>distantGeometry(m.geometry)!==m.geometry)?mergedGeometry(parts,true):full
-   result.push({full,low,material:batchMaterials.get(id)})
+   const full=mergedGeometry(parts,!!wall&&wallWide())
+   const low=!wall&&parts.some(m=>distantGeometry(m.geometry)!==m.geometry)?mergedGeometry(parts,true):full
+   result.push({full,low,motion:parts[0].userData.motion,material:batchMaterials.get(id)})
  }
  renderAssets.set(asset,result)
  return result

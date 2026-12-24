@@ -118,6 +118,7 @@ function portModel(k,{part,cyl,g}){
    const tile=m.clone();tile.position.x+=x;tile.position.z+=z;g.add(tile)
  }
  cyl(teal,-.47,.514,0,1.016,.437);cyl(yellow,-.47,.77,0,.851,.132)
+ const turret=g.children.length
  panel(orange,-.47,.947,0,1.77,.243,1.664)
  box(ivory,-.804,1.509,.091,1.026,1.027,1.207)
  box(0x1a5563,-.804,1.62,.094,1.078,.497,1.247)
@@ -133,5 +134,6 @@ function portModel(k,{part,cyl,g}){
  }
  cyl(teal,end[0],end[1],0,.205,.557).rotation.x=Math.PI/2
  beam(ink,[-1.45,1.095,-.398],end,.029);hook(1.694,3.814,0,2.12)
+ for(const part of g.children.slice(turret))part.userData.motion="turret"
  cargo(-1.354,.3,1.371,deck);cargo(-.453,.3,1.371,mint)
 }

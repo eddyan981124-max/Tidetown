@@ -40,11 +40,25 @@ footer{position:static;transform:none;flex:1 1 auto;scrollbar-width:thin}
 @media(max-width:760px){#perfPanel{top:120px;left:6px;font-size:11px}}
 #weather{font-size:13px;background:#ffebba;padding:4px 7px;margin-left:6px;vertical-align:2px}
 @media(max-width:800px){header{top:55px;left:6px}#perfPanel{top:124px}}
+#wallLayout{color:#146779;background:#e0f1eb;border:none;border-radius:9px;padding:6px 2px;font-size:12px;cursor:pointer}
+@media(max-height:690px){nav{top:20%;max-height:60vh;overflow:auto}}
+#wallPreview{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;background:#137e9a;border:0;padding:0;margin:0;overflow:hidden}
+#wallPreview iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#wallBar{position:absolute;z-index:1;left:2vw;top:3vh;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:92vw;padding:9px 12px;color:#174958;background:#fffceff5;box-shadow:0 6px 22px #074e6030;border-radius:18px}
+#wallBar strong{font-size:15px}#wallBar span{font-size:12px}#wallLayout{padding:8px;font-size:14px}
+@media(max-width:650px){#wallBar span,#wallBar strong{display:none}#wallBar{gap:3px;padding:5px}}
 </style>
 <header><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#157589"/><path fill="#ffca74" d="M21 6v19H9z"/><path fill="#fff" d="M24 12v13h10zM8 27h28l-5 5H13z"/><path stroke="white" fill="none" d="M10 35q4 -3 8 0t8 0t8 0"/></svg><div><strong id="townName">潮汐小镇</strong><a id="otherTown" href="?town=quay">原小镇 ↗</a><button id="weather">☀ 晴天</button><button id="perfButton" aria-pressed="false" title="性能面板">性能</button><small id="status">自由造景</small></div></header><div id="perfPanel" hidden></div>
 <aside><button id="people" title="居民与跟随视角">居民</button><button id="undo" title="撤销 Ctrl+Z">↶</button><button id="redo" title="重做 Ctrl+Y">↷</button><button id="light" title="昼夜切换">☾</button><button id="photo" title="欣赏模式">⛶</button><button id="shot" title="保存照片">▣</button><button id="clearAll" title="清空场景">⌫</button></aside>
-<div id="peoplePanel" hidden><strong id="peopleName"></strong><div id="roster"></div><button id="peopleNext">切换跟随</button><button id="peopleExit">回到小镇</button><button id="peopleToggle"></button></div><nav><button id="preset" title="载入潮汐大湾预设">预设</button><button id="sail" aria-pressed="false">开船</button><button id="plus" title="放大">＋</button><button id="minus" title="缩小">−</button><button id="home" title="回到中心">⌂</button><button id="rotate" title="旋转 R">⟳</button></nav>
+<div id="peoplePanel" hidden><strong id="peopleName"></strong><div id="roster"></div><button id="peopleNext">切换跟随</button><button id="peopleExit">回到小镇</button><button id="peopleToggle"></button></div><nav><button id="exportWall" title="预览桌面构图并导出 Wallpaper Engine 壁纸" style="font-size:13px">导出壁纸</button><button id="preset" title="载入潮汐大湾预设">预设</button><button id="sail" aria-pressed="false">开船</button><button id="plus" title="放大">＋</button><button id="minus" title="缩小">−</button><button id="home" title="回到中心">⌂</button><button id="rotate" title="旋转 R">⟳</button></nav>
 <div id="palette" hidden><button id="repaint">给已有船换色</button></div><div id="msg"></div><section><div id="tabs"><button id="basic">基础</button><button id="townTab">小镇</button><button id="farmTab">田园</button><button id="portTab">港口</button><button id="boatTab">载具</button><button id="streetTab">街道</button></div><button class="slide" id="prev" aria-label="上一页">‹</button><footer></footer><button class="slide" id="next" aria-label="下一页">›</button></section><button id="back">返回编辑</button>
-<script src="three.min.js"></script><script src="farm-shapes.js"></script><script src="farm.js"></script><script src="town.js"></script><script src="coastal.js"></script><script src="ocean.js"></script><script src="waterfront.js"></script><script src="harbor.js"></script><script src="port.js"></script><script src="vessels.js"></script><script src="streets.js"></script><script src="residents.js"></script><script src="grand-bay.js"></script><script src="sea-life.js"></script><script src="breeze.js"></script><script src="batches.js"></script><script src="weather.js"></script><script src="game.js"></script></html>
+<dialog id="wallPreview" aria-label="桌面壁纸预览">
+<div id="wallBar">
+<strong>桌面预览</strong>
+<select id="wallLayout" aria-label="壁纸构图"><option value="corner">右下角预设</option><option value="camera">当前镜头</option></select>
+<span id="wallInfo"></span>
+<button id="wallSave" class="on">下载壁纸</button><button id="wallExit">返回编辑</button>
+</div></dialog>
+<script src="three.min.js"></script><script src="farm-shapes.js"></script><script src="farm.js"></script><script src="town.js"></script><script src="coastal.js"></script><script src="ocean.js"></script><script src="waterfront.js"></script><script src="harbor.js"></script><script src="port.js"></script><script src="vessels.js"></script><script src="streets.js"></script><script src="residents.js"></script><script src="grand-bay.js"></script><script src="sea-life.js"></script><script src="breeze.js"></script><script src="batches.js"></script><script src="weather.js"></script><script src="reactions.js"></script><script src="game.js"></script><script src="wall-template.js"></script></html>
 
 

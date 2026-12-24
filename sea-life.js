@@ -57,7 +57,7 @@ function createGulls(parent){
  const slot=key+'-gulls',limit=16
  let count=6
  try{
-   const saved=localStorage.getItem(slot)
+   const saved=wall?wall.gulls:localStorage.getItem(slot)
    if(saved!==null&&Number.isInteger(+saved)&&+saved>=0&&+saved<=limit)count=+saved
  }catch{}
  const label=document.createElement('span'),num=document.createElement('b')
@@ -122,5 +122,5 @@ function createGulls(parent){
      for(const s of [-1,1])g.getObjectByName('wing'+s).rotation.z=s*(.055+flap)
    }
  }
- return {locate,tick}
+ return {locate,tick,get count(){return count}}
 }

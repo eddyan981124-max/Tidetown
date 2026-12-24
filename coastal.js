@@ -82,7 +82,7 @@ function coastalModel(k,mask,{part,b,cyl}){
      for(let i=0;i<4;i++){
        const a=i*Math.PI/2+.566
        function blade(c,r,off,w,h,z){
-         b(c,r*Math.sin(a)+off*Math.cos(a),2.102+r*Math.cos(a)-off*Math.sin(a),z,w,h,.057).rotation.z=-a
+         const m=b(c,r*Math.sin(a)+off*Math.cos(a),2.102+r*Math.cos(a)-off*Math.sin(a),z,w,h,.057);m.rotation.z=-a;m.userData.motion="rotor"
        }
        blade(seaGreen,.596,0,.072,1.256,.788)
        blade(cream,.812,.149,.236,.812,.79)

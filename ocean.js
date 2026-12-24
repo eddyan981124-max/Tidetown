@@ -1,7 +1,7 @@
 // One texel per cell. Only the four closest grid centres can reach a foam band.
 const coastSize=256,coastPixels=new Uint8Array(coastSize*coastSize)
 const coastMap=new THREE.DataTexture(coastPixels,coastSize,coastSize,THREE.RedFormat)
-const uniforms={weather:{value:0},mistColor:{value:new THREE.Color()},t:{value:0},night:{value:0},coast:{value:coastMap},origin:{value:new THREE.Vector2()}}
+const uniforms={corner:{value:window.tideWallpaper?.corner?1:0},weather:{value:0},mistColor:{value:new THREE.Color()},t:{value:0},night:{value:0},coast:{value:coastMap},origin:{value:new THREE.Vector2()}}
 function mapShore(list,center,force=false){
  const origin=uniforms.origin.value
  if(!force&&Math.abs(center.x*.5-origin.x)<64&&Math.abs(center.z*.5-origin.y)<64)return
@@ -32,7 +32,7 @@ void main(){
 fragmentShader:`varying vec2 p;
 uniform sampler2D coast;
 uniform vec2 origin;
-uniform float t,night,weather;
+uniform float t,night,weather,corner;
 uniform vec3 mistColor;
 float hash(vec2 v){
  vec3 a=fract(v.xyx*vec3(.1031,.11369,.13787));
@@ -83,6 +83,11 @@ void main(){
  float wave=.63*ripple+.37*crossWave;
  c+=vec3(.043,.067,.073)*(wave-.49);
  float glint=smoothstep(.76,.865,wave)+.56*smoothstep(.82,.94,crossWave)*smoothstep(.38,.78,ripple);
+ if(corner>.5){
+   float calm=smoothstep(.5,4.,d);
+   glint*=1.-.72*calm;
+   c=mix(c,vec3(.12,.64,.75),.53*calm);
+ }
  c=mix(c,vec3(.81,.992,1.),min(glint*.68,.92));
  float chop=noise(p*3.5+t*.35);
  float edge=d+.068*(chop-.5)+.038*sin(4.*q.y-t*1.86);

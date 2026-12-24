@@ -176,7 +176,7 @@ function createResidents(){
  const templates=residentNames.map((_,i)=>makeResident(i,material))
  const actors=[],counts=residentNames.map(()=>1)
  try{
-   const saved=JSON.parse(localStorage.getItem(key+'-population'))
+   const saved=wall?wall.population:JSON.parse(localStorage.getItem(key+'-population'))
    if(Array.isArray(saved)&&saved.length===6&&saved.every(n=>Number.isInteger(n)&&n>=0&&n<=30)&&saved.reduce((a,b)=>a+b)<=30)counts.splice(0,6,...saved)
  }catch{}
  function spawn(i){
@@ -216,7 +216,7 @@ function createResidents(){
  let nodes=new Map(),previous=0,watch=null,returnView=null
  const id=(x,z)=>x+','+z
  const panel=$('peoplePanel'),toggle=$('peopleToggle'),label=$('peopleName')
- try{group.visible=localStorage.getItem('tide-residents')!=='off'}catch{}
+ try{group.visible=wall?wall.people:localStorage.getItem('tide-residents')!=='off'}catch{}
  function refresh(){
    const active=actors.filter(a=>a.root.visible)
    toggle.textContent=group.visible?'隐藏居民':'显示居民'
@@ -376,6 +376,6 @@ function createResidents(){
    }
    follow()
  }
- return {rebuild,tick,leave,get watching(){return !!watch}}
+ return {rebuild,tick,leave,get settings(){return {people:group.visible,population:counts,gulls:gulls.count}},get watching(){return !!watch}}
 }
 
